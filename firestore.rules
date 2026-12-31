@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 200
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.totalItems is number
+        && data.totalItems >= 0
+        && data.totalItems <= 100000
+        && data.totalBytes is number
+        && data.totalBytes >= 0
+        && data.totalBytes <= 10000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultSecurity(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.pinEnabled is bool
+        && data.pinHash is string
+        && data.pinHash.size() <= 128
+        && data.pinSalt is string
+        && data.pinSalt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultFolder(data, userId, folderId) {
+      return data.id is string
+        && data.id == folderId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultItem(data, userId, itemId) {
+      return data.id is string
+        && data.id == itemId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 200
+        && data.category is string
+        && data.category in ['photos', 'videos', 'documents', 'audio', 'other']
+        && data.mimeType is string
+        && data.mimeType.size() <= 150
+        && data.extension is string
+        && data.extension.size() <= 24
+        && data.sizeBytes is number
+        && data.sizeBytes >= 0
+        && data.sizeBytes <= 15728640
+        && data.chunkCount is number
+        && data.chunkCount >= 0
+        && data.chunkCount <= 45
+        && data.folderId is string
+        && data.folderId.size() <= 128
+        && (data.folderId == '' || isValidId(data.folderId))
+        && data.starred is bool
+        && data.note is string
+        && data.note.size() <= 500
+        && data.thumbnailDataUrl is string
+        && data.thumbnailDataUrl.size() <= 90000
+        && data.sourceDevice is string
+        && data.sourceDevice.size() <= 60
+        && data.lastRestoredTo is string
+        && data.lastRestoredTo.size() <= 200
+        && data.width is number
+        && data.width >= 0
+        && data.width <= 30000
+        && data.height is number
+        && data.height >= 0
+        && data.height <= 30000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultChunk(data, userId, itemId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.itemId is string
+        && data.itemId == itemId
+        && isValidId(data.itemId)
+        && data.index is number
+        && data.index >= 0
+        && data.index <= 45
+        && data.data is string
+        && data.data.size() <= 700000
+        && data.sizeBytes is number
+        && data.sizeBytes >= 0
+        && data.sizeBytes <= 450000
+        && data.createdAt is timestamp;
+    }
+
+    function parentItemExistsAndOwned(userId, itemId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/vaultItems/$(itemId))
+        && get(/databases/$(database)/documents/users/$(userId)/vaultItems/$(itemId)).data.ownerId == request.auth.uid;
+    }
+
+    // Owner-only private profile document
+    match /users/{userId}/private/profile {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'email', 'photoURL', 'totalItems', 'totalBytes', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'email', 'photoURL', 'totalItems', 'totalBytes', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['totalItems', 'totalBytes', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Owner-only private vault PIN security document
+    match /users/{userId}/private/security {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && incoming().keys().hasAll(['ownerId', 'pinEnabled', 'pinHash', 'pinSalt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'pinEnabled', 'pinHash', 'pinSalt', 'updatedAt'])
+        && isValidVaultSecurity(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidVaultSecurity(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['pinEnabled', 'pinHash', 'pinSalt', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    // Owner-only custom folders
+    match /users/{userId}/folders/{folderId} {
+      allow get: if isOwner(userId) && isValidId(folderId);
+      allow list: if isVerified()
+        && request.auth.uid == userId
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(folderId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'name', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'name', 'createdAt', 'updatedAt'])
+        && isValidVaultFolder(incoming(), userId, folderId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(folderId)
+        && isValidVaultFolder(incoming(), userId, folderId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(folderId);
+    }
+
+    // Owner-only vault items metadata
+    match /users/{userId}/vaultItems/{itemId} {
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow list: if isVerified()
+        && request.auth.uid == userId
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(itemId)
+        && incoming().keys().hasAll([
+          'id', 'ownerId', 'name', 'category', 'mimeType', 'extension',
+          'sizeBytes', 'chunkCount', 'folderId', 'starred', 'note',
+          'thumbnailDataUrl', 'sourceDevice', 'lastRestoredTo',
+          'width', 'height', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'id', 'ownerId', 'name', 'category', 'mimeType', 'extension',
+          'sizeBytes', 'chunkCount', 'folderId', 'starred', 'note',
+          'thumbnailDataUrl', 'sourceDevice', 'lastRestoredTo',
+          'width', 'height', 'createdAt', 'updatedAt'
+        ])
+        && isValidVaultItem(incoming(), userId, itemId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(itemId)
+        && isValidVaultItem(incoming(), userId, itemId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().sizeBytes == existing().sizeBytes
+        && incoming().chunkCount == existing().chunkCount
+        && incoming().mimeType == existing().mimeType
+        && incoming().extension == existing().extension
+        && incoming().category == existing().category
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Star / Unstar
+          incoming().diff(existing()).affectedKeys().hasOnly(['starred', 'updatedAt'])
+          // Action: Move to folder
+          || incoming().diff(existing()).affectedKeys().hasOnly(['folderId', 'updatedAt'])
+          // Action: Rename or edit note
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'note', 'updatedAt'])
+          // Action: Record last restore destination
+          || incoming().diff(existing()).affectedKeys().hasOnly(['lastRestoredTo', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(itemId);
+
+      // Owner-only file binary chunks (Master Gate bound to parent vault item)
+      match /chunks/{chunkId} {
+        allow get: if isOwner(userId)
+          && isValidId(itemId)
+          && isValidId(chunkId)
+          && parentItemExistsAndOwned(userId, itemId);
+        allow list: if isVerified()
+          && request.auth.uid == userId
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(itemId)
+          && isValidId(chunkId)
+          && incoming().keys().hasAll(['ownerId', 'itemId', 'index', 'data', 'sizeBytes', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'itemId', 'index', 'data', 'sizeBytes', 'createdAt'])
+          && isValidVaultChunk(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && parentItemExistsAndOwned(userId, itemId);
+        allow update: if false;
+        allow delete: if isOwner(userId)
+          && isValidId(itemId)
+          && isValidId(chunkId)
+          && parentItemExistsAndOwned(userId, itemId);
+      }
+    }
+  }
+}

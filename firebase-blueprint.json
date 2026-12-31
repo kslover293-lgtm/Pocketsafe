@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile and aggregate vault storage metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "totalItems": {
+          "type": "number"
+        },
+        "totalBytes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "photoURL",
+        "totalItems",
+        "totalBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultSecurity": {
+      "title": "VaultSecurity",
+      "description": "Optional salted SHA-256 app lock PIN configuration for the owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinEnabled": {
+          "type": "boolean"
+        },
+        "pinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "pinSalt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "pinEnabled",
+        "pinHash",
+        "pinSalt",
+        "updatedAt"
+      ]
+    },
+    "VaultFolder": {
+      "title": "VaultFolder",
+      "description": "User-defined custom folder for organizing hidden vault files.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultItem": {
+      "title": "VaultItem",
+      "description": "Metadata and optional compressed thumbnail for a private cloud vault file.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["photos", "videos", "documents", "audio", "other"]
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "extension": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "chunkCount": {
+          "type": "number"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "thumbnailDataUrl": {
+          "type": "string",
+          "maxLength": 90000
+        },
+        "sourceDevice": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "lastRestoredTo": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "category",
+        "mimeType",
+        "extension",
+        "sizeBytes",
+        "chunkCount",
+        "folderId",
+        "starred",
+        "note",
+        "thumbnailDataUrl",
+        "sourceDevice",
+        "lastRestoredTo",
+        "width",
+        "height",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultChunk": {
+      "title": "VaultChunk",
+      "description": "Base64-encoded binary slice of a stored vault file (strictly under 1 MiB).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "index": {
+          "type": "number"
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 700000
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "itemId",
+        "index",
+        "data",
+        "sizeBytes",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only profile and storage totals."
+    },
+    "/users/{userId}/private/security": {
+      "schema": { "$ref": "VaultSecurity" },
+      "description": "Owner-only optional salted SHA-256 vault PIN configuration."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "VaultFolder" },
+      "description": "Owner-only custom folders."
+    },
+    "/users/{userId}/vaultItems/{itemId}": {
+      "schema": { "$ref": "VaultItem" },
+      "description": "Owner-only vault file metadata and thumbnails."
+    },
+    "/users/{userId}/vaultItems/{itemId}/chunks/{chunkId}": {
+      "schema": { "$ref": "VaultChunk" },
+      "description": "Owner-only base64 file content chunks belonging to a vault item."
+    }
+  }
+}

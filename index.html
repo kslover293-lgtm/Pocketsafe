@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>PocketSafe — Private Mobile &amp; PC Vault</title>
+    <meta
+      name="description"
+      content="Private mobile and PC cloud vault for storing photos, videos, audio, and documents off your phone gallery with categorized browsing, folder-selectable device restore, and safe copy downloads."
+    />
+    <meta property="og:title" content="PocketSafe — Private Mobile &amp; PC Vault" />
+    <meta
+      property="og:description"
+      content="Keep photos, videos, and files hidden off your phone gallery, restore to any folder on your device, and download safe copies on PC anytime."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0f6e6b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PocketSafe" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      window.__pocketsafeInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__pocketsafeInstallPrompt = e;
+      });
+    </script>
+  </head>
+  <body class="bg-[#f4f6f8] text-slate-900 antialiased dark:bg-[#0b0e14] dark:text-slate-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

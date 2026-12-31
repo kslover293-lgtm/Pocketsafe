@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pocketsafe.vault",
+      "sha256_cert_fingerprints": [
+        "0D:1B:63:EA:9D:23:CA:4D:68:8A:D7:59:D4:FE:62:48:53:CA:38:84:99:26:24:2D:AF:CB:AB:A3:98:D3:9C:B6"
+      ]
+    }
+  }
+]

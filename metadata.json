@@ -1,0 +1,6 @@
+{
+  "name": "PocketSafe",
+  "description": "Private mobile and PC cloud vault for storing photos, videos, audio, and documents off your phone gallery with categorized browsing, folder-selectable device restore, and safe copy downloads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
